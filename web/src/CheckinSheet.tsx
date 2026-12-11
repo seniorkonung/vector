@@ -4,20 +4,20 @@ import { currentValue, parseNumber, toInput } from './goals'
 import { Sheet } from './Sheet'
 import { useBackClose } from './useBackClose'
 
-// Чек-ин недели: цифры результатов, сколько раз сделано действие и что поменять.
+// Чек-ин недели: цифры результатов, сколько раз сделано каждое действие и что поменять.
 // Поля заполнены чек-ином этой недели, если он уже был, иначе — последними значениями
 export function CheckinSheet({ goal, checkins, week, onClose }: { goal: Goal; checkins: Checkin[]; week: string; onClose: () => void }) {
   const close = useBackClose(onClose)
   const existing = checkins.find((c) => c.week === week)
   const [values, setValues] = useState(() => Object.fromEntries(goal.krs.map((kr) => [kr.id, toInput(existing?.values[kr.id] ?? currentValue(kr, checkins))])))
-  const [done, setDone] = useState(existing ? String(existing.actionDone) : '')
+  const [done, setDone] = useState(() => Object.fromEntries(goal.actions.map((a) => [a.id, existing?.actions[a.id] ? String(existing.actions[a.id].done) : ''])))
   const [note, setNote] = useState(existing?.note ?? '')
   // Что решили поменять в прошлый раз: чек-ин начинается с проверки этого решения
   const lastNote = checkins.findLast((c) => c.week < week && c.note)?.note
 
   const parsed = goal.krs.map((kr) => parseNumber(values[kr.id]))
-  const doneCount = /^\d+$/.test(done.trim()) ? Number(done) : null
-  const valid = parsed.every((v) => v !== null) && doneCount !== null
+  const doneCounts = goal.actions.map((a) => (/^\d+$/.test(done[a.id].trim()) ? Number(done[a.id]) : null))
+  const valid = parsed.every((v) => v !== null) && doneCounts.every((d) => d !== null)
 
   async function save() {
     await db.checkins.put({
@@ -25,7 +25,7 @@ export function CheckinSheet({ goal, checkins, week, onClose }: { goal: Goal; ch
       goalId: goal.id,
       week,
       values: Object.fromEntries(goal.krs.map((kr, i) => [kr.id, parsed[i]!])),
-      actionDone: doneCount!,
+      actions: Object.fromEntries(goal.actions.map((a, i) => [a.id, { done: doneCounts[i]!, weekly: a.weekly }])),
       note: note.trim(),
     })
     close()
@@ -59,14 +59,24 @@ export function CheckinSheet({ goal, checkins, week, onClose }: { goal: Goal; ch
           ))}
         </div>
 
-        <label className="mt-4 flex items-center gap-2 border-t border-stone-100 pt-4">
-          <span className="flex-1 text-sm">
-            {goal.action.name}
-            <span className="block text-xs text-stone-500">сделано за неделю, план — {goal.action.weekly}</span>
-          </span>
-          <input inputMode="numeric" value={done} placeholder="0" onChange={(e) => setDone(e.target.value)} className={inputClass} />
-          <span className="w-16" />
-        </label>
+        <div className="mt-4 flex flex-col gap-2 border-t border-stone-100 pt-4">
+          {goal.actions.map((a) => (
+            <label key={a.id} className="flex items-center gap-2">
+              <span className="flex-1 text-sm">
+                {a.name}
+                <span className="block text-xs text-stone-500">сделано за неделю, план — {a.weekly}</span>
+              </span>
+              <input
+                inputMode="numeric"
+                value={done[a.id]}
+                placeholder="0"
+                onChange={(e) => setDone((d) => ({ ...d, [a.id]: e.target.value }))}
+                className={inputClass}
+              />
+              <span className="w-16" />
+            </label>
+          ))}
+        </div>
 
         <textarea
           value={note}

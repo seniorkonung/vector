@@ -5,8 +5,13 @@ import { goalTypes, krProblem, parseNumber, toInput } from './goals'
 import { useBackClose } from './useBackClose'
 
 type KrDraft = { id: string; name: string; unit: string; from: string; to: string }
+type ActionDraft = { id: string; name: string; weekly: string }
 
 const emptyKr = (): KrDraft => ({ id: crypto.randomUUID(), name: '', unit: '', from: '', to: '' })
+const emptyAction = (): ActionDraft => ({ id: crypto.randomUUID(), name: '', weekly: '' })
+
+// Сколько раз в неделю: целое больше нуля, иначе null
+const weeklyCount = (s: string) => (/^\d+$/.test(s.trim()) && Number(s) > 0 ? Number(s) : null)
 
 // Новая цель или изменение существующей: сохраняется всё разом. Начало цели при изменении не сдвигается
 export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; today: string; onClose: () => void }) {
@@ -16,15 +21,14 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
   // По умолчанию — 12 недель: успеть заметный результат и не потерять ритм
   const [deadline, setDeadline] = useState(goal?.deadline ?? dayKey(addDays(parseDay(today), 84)))
   const [krs, setKrs] = useState<KrDraft[]>(
-    () => goal?.krs.map((kr) => ({ ...kr, from: toInput(kr.from), to: toInput(kr.to) })) ?? [emptyKr(), emptyKr()],
+    () => goal?.krs.map((kr) => ({ ...kr, from: toInput(kr.from), to: toInput(kr.to) })) ?? [emptyKr()],
   )
-  const [actionName, setActionName] = useState(goal?.action.name ?? '')
-  const [weekly, setWeekly] = useState(goal ? String(goal.action.weekly) : '')
+  const [actions, setActions] = useState<ActionDraft[]>(() => goal?.actions.map((a) => ({ ...a, weekly: String(a.weekly) })) ?? [emptyAction()])
 
   const start = goal?.start ?? today
   const problems = krs.map((kr) => krProblem(kr.name, kr.unit, parseNumber(kr.from), parseNumber(kr.to)))
-  const weeklyCount = /^\d+$/.test(weekly.trim()) && Number(weekly) > 0 ? Number(weekly) : null
-  const valid = title.trim() !== '' && deadline > start && problems.every((p) => !p) && actionName.trim() !== '' && weeklyCount !== null
+  const valid =
+    title.trim() !== '' && deadline > start && problems.every((p) => !p) && actions.every((a) => a.name.trim() !== '' && weeklyCount(a.weekly) !== null)
   const typeInfo = goalTypes.find((t) => t.id === type)!
 
   async function save() {
@@ -35,7 +39,7 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
       start,
       deadline,
       krs: krs.map((kr) => ({ id: kr.id, name: kr.name.trim(), unit: kr.unit.trim(), from: parseNumber(kr.from)!, to: parseNumber(kr.to)! })),
-      action: { name: actionName.trim(), weekly: weeklyCount! },
+      actions: actions.map((a) => ({ id: a.id, name: a.name.trim(), weekly: weeklyCount(a.weekly)! })),
       createdAt: goal?.createdAt ?? Date.now(),
     })
     close()
@@ -48,8 +52,10 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
   }
 
   const update = (id: string, patch: Partial<KrDraft>) => setKrs((all) => all.map((kr) => (kr.id === id ? { ...kr, ...patch } : kr)))
+  const updateAction = (id: string, patch: Partial<ActionDraft>) => setActions((all) => all.map((a) => (a.id === id ? { ...a, ...patch } : a)))
   const inputClass = 'min-w-0 rounded-xl bg-white px-3 py-2 shadow-sm outline-none'
   const headingClass = 'mt-6 mb-2 text-xs text-stone-500'
+  const addClass = 'mt-3 rounded-full border border-dashed border-stone-300 px-3 py-1.5 text-sm text-stone-500'
 
   return (
     <div className="fixed inset-0 z-10 overflow-y-auto bg-stone-50">
@@ -100,7 +106,7 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
                     onChange={(e) => update(kr.id, { name: e.target.value })}
                     className="min-w-0 flex-1 rounded-xl bg-stone-100 px-3 py-2 outline-none"
                   />
-                  {krs.length > 2 && (
+                  {krs.length > 1 && (
                     <button type="button" aria-label="Убрать результат" className="px-2 text-stone-400" onClick={() => setKrs((all) => all.filter((_, j) => j !== i))}>
                       ✕
                     </button>
@@ -136,26 +142,36 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
             )
           })}
         </div>
-        {krs.length < 4 && (
-          <button type="button" className="mt-3 rounded-full border border-dashed border-stone-300 px-3 py-1.5 text-sm text-stone-500" onClick={() => setKrs((all) => [...all, emptyKr()])}>
-            + Результат
-          </button>
-        )}
+        <button type="button" className={addClass} onClick={() => setKrs((all) => [...all, emptyKr()])}>
+          + Результат
+        </button>
 
-        <h3 className={headingClass}>Еженедельное действие — то, что полностью зависит от вас</h3>
+        <h3 className={headingClass}>Еженедельные действия — то, что полностью зависит от вас</h3>
         <p className="mb-3 px-1 text-sm text-stone-500">Например: {typeInfo.actionExample}</p>
-        <div className="flex items-center gap-2">
-          <input value={actionName} placeholder="Что делаете" onChange={(e) => setActionName(e.target.value)} className={`${inputClass} flex-1`} />
-          <input
-            aria-label="Раз в неделю"
-            inputMode="numeric"
-            value={weekly}
-            placeholder="0"
-            onChange={(e) => setWeekly(e.target.value)}
-            className={`${inputClass} w-16 tabular-nums`}
-          />
-          <span className="text-sm text-stone-500">в неделю</span>
+        <div className="flex flex-col gap-2">
+          {actions.map((a) => (
+            <div key={a.id} className="flex items-center gap-2">
+              <input value={a.name} placeholder="Что делаете" onChange={(e) => updateAction(a.id, { name: e.target.value })} className={`${inputClass} flex-1`} />
+              <input
+                aria-label="Раз в неделю"
+                inputMode="numeric"
+                value={a.weekly}
+                placeholder="0"
+                onChange={(e) => updateAction(a.id, { weekly: e.target.value })}
+                className={`${inputClass} w-16 tabular-nums`}
+              />
+              <span className="text-sm text-stone-500">в неделю</span>
+              {actions.length > 1 && (
+                <button type="button" aria-label="Убрать действие" className="px-2 text-stone-400" onClick={() => setActions((all) => all.filter((x) => x.id !== a.id))}>
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
         </div>
+        <button type="button" className={addClass} onClick={() => setActions((all) => [...all, emptyAction()])}>
+          + Действие
+        </button>
 
         {goal && (
           <button type="button" className="mt-8 text-sm text-stone-500" onClick={() => void remove()}>

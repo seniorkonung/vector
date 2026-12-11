@@ -75,22 +75,27 @@ function KrBar({ kr, value, due }: { kr: KeyResult; value: number; due: number }
   )
 }
 
-// Последние недели действия: выполнен ли план недели по чек-ину
+// Последние недели действий: выполнен ли план недели по чек-ину. План — из чек-ина той недели
 function ActionWeeks({ goal, checkins, first, week }: { goal: Goal; checkins: Checkin[]; first: string; week: string }) {
   const shown = Math.min(12, daysBetween(first, week) / 7 + 1)
   const weeks = Array.from({ length: shown }, (_, i) => dayKey(addDays(parseDay(week), (i - shown + 1) * 7)))
   return (
-    <div className="mt-4 flex items-center gap-2 border-t border-stone-100 pt-3">
-      <span className="flex-1 text-sm">
-        {goal.action.name} <span className="whitespace-nowrap text-stone-400">· {goal.action.weekly} в неделю</span>
-      </span>
-      <div className="flex gap-1">
-        {weeks.map((w) => {
-          const c = checkins.find((c) => c.week === w)
-          const color = !c ? (w === week ? 'border border-stone-300' : 'bg-stone-200') : c.actionDone >= goal.action.weekly ? 'bg-emerald-600' : 'bg-amber-500'
-          return <span key={w} title={c ? `${c.actionDone} из ${goal.action.weekly}` : undefined} className={`size-3 rounded-full ${color}`} />
-        })}
-      </div>
+    <div className="mt-4 flex flex-col gap-2 border-t border-stone-100 pt-3">
+      {goal.actions.map((a) => (
+        <div key={a.id} className="flex items-center gap-2">
+          <span className="flex-1 text-sm">
+            {a.name} <span className="whitespace-nowrap text-stone-400">· {a.weekly} в неделю</span>
+          </span>
+          <div className="flex gap-1">
+            {weeks.map((w) => {
+              // Действие могло появиться после чек-ина недели: тогда неделя без отметки
+              const entry = checkins.find((c) => c.week === w)?.actions[a.id]
+              const color = !entry ? (w === week ? 'border border-stone-300' : 'bg-stone-200') : entry.done >= entry.weekly ? 'bg-emerald-600' : 'bg-amber-500'
+              return <span key={w} title={entry ? `${entry.done} из ${entry.weekly}` : undefined} className={`size-3 rounded-full ${color}`} />
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
