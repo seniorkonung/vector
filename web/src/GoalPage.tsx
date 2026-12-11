@@ -26,7 +26,7 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
   const [actions, setActions] = useState<ActionDraft[]>(() => goal?.actions.map((a) => ({ ...a, weekly: String(a.weekly) })) ?? [emptyAction()])
 
   const start = goal?.start ?? today
-  const problems = krs.map((kr) => krProblem(kr.name, kr.unit, parseNumber(kr.from), parseNumber(kr.to)))
+  const problems = krs.map((kr) => krProblem(kr.name, parseNumber(kr.from), parseNumber(kr.to)))
   const valid =
     title.trim() !== '' && deadline > start && problems.every((p) => !p) && actions.every((a) => a.name.trim() !== '' && weeklyCount(a.weekly) !== null)
   const typeInfo = goalTypes.find((t) => t.id === type)!
@@ -132,7 +132,7 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
                   />
                   <input
                     value={kr.unit}
-                    placeholder="шт., ₽, баллов"
+                    placeholder="Единица, если нужна"
                     onChange={(e) => update(kr.id, { unit: e.target.value })}
                     className="min-w-0 flex-1 rounded-xl bg-stone-100 px-3 py-2 outline-none"
                   />

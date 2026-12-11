@@ -34,13 +34,12 @@ export const formatNumber = (n: number) => numberFormat.format(n)
 const taskVerbs = ['сделать', 'написать', 'запустить', 'создать', 'закончить', 'завершить', 'пройти', 'купить', 'настроить', 'подготовить', 'разработать', 'оформить', 'изучить', 'начать']
 
 // Почему ключевой результат не годится; undefined — годится
-export function krProblem(name: string, unit: string, from: number | null, to: number | null) {
+export function krProblem(name: string, from: number | null, to: number | null) {
   if (!name.trim()) return 'Нужно название'
   if (taskVerbs.includes(name.trim().split(/\s+/)[0].toLowerCase())) return 'Похоже на задачу. Какое число изменится, когда она будет сделана?'
   if (from === null || to === null) return 'Нужны два числа: сколько сейчас и сколько надо'
   if (from === to) return 'Цель совпадает с тем, что есть сейчас'
   if (Math.min(from, to) === 0 && Math.max(from, to) === 1) return 'Это задача: она либо сделана, либо нет. Результат — число, которое растёт'
-  if (!unit.trim()) return 'В чём измеряется: штуки, рубли, баллы?'
 }
 
 // Текущее значение — из последнего чек-ина, где оно записано; до первого — исходное. Чек-ины — по возрастанию недели
