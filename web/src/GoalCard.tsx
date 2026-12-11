@@ -2,14 +2,13 @@ import { addDays, daysBetween, dayKey, formatDay, parseDay, weekOf } from './dat
 import type { Checkin, Goal, KeyResult } from './db'
 import { currentValue, elapsed, formatNumber, goalTypes, goalWeeks, progress } from './goals'
 
-type Props = { goal: Goal; checkins: Checkin[]; today: string; onCheckin: () => void; onEdit: () => void }
+type Props = { goal: Goal; checkins: Checkin[]; today: string; onEdit: () => void }
 
-// Цель на главном экране: где результаты сейчас и где должны быть к сегодняшнему дню, ритм действия и чек-ин
-export function GoalCard({ goal, checkins, today, onCheckin, onEdit }: Props) {
+// Цель на главном экране: где результаты сейчас и где должны быть к сегодняшнему дню и ритм действий
+export function GoalCard({ goal, checkins, today, onEdit }: Props) {
   const week = weekOf(today)
   const { first, count } = goalWeeks(goal)
   const weekNumber = daysBetween(first, week) / 7 + 1
-  const checkedIn = checkins.some((c) => c.week === week)
   const lastNote = checkins.findLast((c) => c.note)?.note
   const due = elapsed(goal, today)
 
@@ -39,14 +38,6 @@ export function GoalCard({ goal, checkins, today, onCheckin, onEdit }: Props) {
       <ActionWeeks goal={goal} checkins={checkins} first={first} week={week} />
 
       {lastNote && <p className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Решили: {lastNote}</p>}
-
-      <button
-        type="button"
-        className={`mt-3 w-full rounded-xl py-2.5 text-sm ${checkedIn ? 'bg-stone-100 text-stone-600' : 'bg-indigo-600 font-medium text-white'}`}
-        onClick={onCheckin}
-      >
-        {checkedIn ? 'Чек-ин недели сделан · изменить' : 'Чек-ин недели'}
-      </button>
     </div>
   )
 }

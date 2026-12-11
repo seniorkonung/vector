@@ -1,4 +1,4 @@
-import { daysBetween, weekOf } from './dates'
+import { addDays, dayKey, daysBetween, parseDay, weekEnd, weekOf } from './dates'
 import type { Checkin, Goal, GoalType, KeyResult } from './db'
 
 export const goalTypes: { id: GoalType; name: string; hint: string; krExamples: string[]; actionExample: string }[] = [
@@ -62,4 +62,15 @@ export function goalWeeks(goal: Goal) {
   const first = weekOf(goal.start)
   const count = daysBetween(first, weekOf(goal.deadline)) / 7 + 1
   return { first, count }
+}
+
+// Неделя, чек-ин которой пора сделать: последняя неделя цели, чьё воскресенье уже наступило.
+// Пропущенные раньше недели не возвращаются: прошлые значения результатов задним числом не восстановить
+export function dueWeek(goal: Goal, today: string) {
+  const { first, count } = goalWeeks(goal)
+  const last = dayKey(addDays(parseDay(first), (count - 1) * 7))
+  const current = weekOf(today)
+  const week = weekEnd(current) <= today ? current : dayKey(addDays(parseDay(current), -7))
+  const due = week < last ? week : last
+  return due >= first ? due : undefined
 }

@@ -27,3 +27,15 @@ const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'lon
 export function formatDay(key: string) {
   return dayFormat.format(parseDay(key))
 }
+
+// Неделя по её понедельнику: «2–8 декабря» или «29 декабря – 4 января»
+export function formatWeek(week: string) {
+  const start = parseDay(week)
+  const end = addDays(start, 6)
+  return start.getMonth() === end.getMonth() ? `${start.getDate()}–${dayFormat.format(end)}` : `${dayFormat.format(start)} – ${dayFormat.format(end)}`
+}
+
+// Последний день недели — воскресенье
+export function weekEnd(week: string) {
+  return dayKey(addDays(parseDay(week), 6))
+}
