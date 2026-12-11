@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#ffffff"/>
-  <circle cx="256" cy="256" r="150" fill="#3f8f3a"/>
+  <rect width="512" height="512" rx="112" fill="#fafaf9"/>
+  <!-- цель и стрелка, идущая к ней снизу слева -->
+  <circle cx="352" cy="160" r="72" fill="none" stroke="#c7d2fe" stroke-width="28"/>
+  <circle cx="352" cy="160" r="22" fill="#4f46e5"/>
+  <path d="M136 376 L300 212" stroke="#4f46e5" stroke-width="44" stroke-linecap="round"/>
+  <path d="M206 196 H316 V306" fill="none" stroke="#4f46e5" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
