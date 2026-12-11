@@ -2,10 +2,10 @@ import { addDays, daysBetween, dayKey, formatDay, parseDay, weekOf } from './dat
 import type { Checkin, Goal, KeyResult } from './db'
 import { currentValue, elapsed, formatNumber, goalTypes, goalWeeks, progress } from './goals'
 
-type Props = { goal: Goal; checkins: Checkin[]; today: string; onEdit: () => void }
+type Props = { goal: Goal; checkins: Checkin[]; today: string; onEdit: () => void; onHistory: () => void }
 
 // Цель на главном экране: где результаты сейчас и где должны быть к сегодняшнему дню и ритм действий
-export function GoalCard({ goal, checkins, today, onEdit }: Props) {
+export function GoalCard({ goal, checkins, today, onEdit, onHistory }: Props) {
   const week = weekOf(today)
   const { first, count } = goalWeeks(goal)
   const weekNumber = daysBetween(first, week) / 7 + 1
@@ -38,6 +38,12 @@ export function GoalCard({ goal, checkins, today, onEdit }: Props) {
       <ActionWeeks goal={goal} checkins={checkins} first={first} week={week} />
 
       {lastNote && <p className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">Решили: {lastNote}</p>}
+
+      {checkins.length > 0 && (
+        <button type="button" className="mt-3 text-sm text-stone-500" onClick={onHistory}>
+          История чек-инов
+        </button>
+      )}
     </div>
   )
 }

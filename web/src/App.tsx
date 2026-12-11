@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { CheckinBlock } from './CheckinBlock'
+import { CheckinForm } from './CheckinForm'
+import { CheckinHistory } from './CheckinHistory'
 import { dayKey } from './dates'
 import { db, type Goal } from './db'
 import { ErrorToast } from './ErrorToast'
@@ -27,6 +28,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('goals')
   // Открытая цель: goal — изменяемая, без неё — новая
   const [goalPage, setGoalPage] = useState<{ goal: Goal | undefined } | null>(null)
+  const [historyGoal, setHistoryGoal] = useState<Goal | null>(null)
 
   if (!goals || !checkins) return null
   const checkinsOf = (goal: Goal) => checkins.filter((c) => c.goalId === goal.id)
@@ -66,15 +68,21 @@ export default function App() {
         )}
 
         {tab === 'goals' &&
-          goals.map((goal) => <GoalCard key={goal.id} goal={goal} checkins={checkinsOf(goal)} today={today} onEdit={() => setGoalPage({ goal })} />)}
+          goals.map((goal) => (
+            <GoalCard key={goal.id} goal={goal} checkins={checkinsOf(goal)} today={today} onEdit={() => setGoalPage({ goal })} onHistory={() => setHistoryGoal(goal)} />
+          ))}
 
         {tab === 'checkins' && due.length === 0 && (
           <p className="mt-8 px-1 text-center text-stone-500">Заполнять нечего. Чек-ин недели появляется здесь в воскресенье.</p>
         )}
 
-        {tab === 'checkins' && due.map(({ goal, week }) => <CheckinBlock key={`${goal.id}:${week}`} goal={goal} checkins={checkinsOf(goal)} week={week} />)}
+        {tab === 'checkins' &&
+          due.map(({ goal, week }) => (
+            <CheckinForm key={`${goal.id}:${week}`} goal={goal} checkins={checkinsOf(goal)} week={week} className="rounded-2xl bg-white p-4 shadow-sm" />
+          ))}
       </div>
 
+      {historyGoal && <CheckinHistory goal={historyGoal} checkins={checkinsOf(historyGoal)} onClose={() => setHistoryGoal(null)} />}
       {goalPage && <GoalPage goal={goalPage.goal} today={today} onClose={() => setGoalPage(null)} />}
       <ErrorToast />
     </>

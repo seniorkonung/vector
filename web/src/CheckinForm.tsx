@@ -3,12 +3,20 @@ import { formatWeek } from './dates'
 import { db, type Checkin, type Goal } from './db'
 import { currentValue, parseNumber, toInput } from './goals'
 
-// Чек-ин недели во вкладке чек-инов: цифры результатов, сколько раз сделано каждое действие и что поменять.
-// Результаты заполнены последними значениями: менять нужно только изменившиеся. Сохранённый блок уходит из списка
-export function CheckinBlock({ goal, checkins, week }: { goal: Goal; checkins: Checkin[]; week: string }) {
-  const [values, setValues] = useState(() => Object.fromEntries(goal.krs.map((kr) => [kr.id, toInput(currentValue(kr, checkins))])))
-  const [done, setDone] = useState(() => Object.fromEntries(goal.actions.map((a) => [a.id, ''])))
-  const [note, setNote] = useState('')
+type Props = { goal: Goal; checkins: Checkin[]; week: string; className?: string; onSaved?: () => void }
+
+// Чек-ин недели: цифры результатов, сколько раз сделано каждое действие и что поменять.
+// Новый чек-ин заполнен последними значениями результатов до этой недели: менять нужно только изменившиеся.
+// Сохранённый чек-ин недели открывается для исправления со своими значениями
+export function CheckinForm({ goal, checkins, week, className, onSaved }: Props) {
+  const existing = checkins.find((c) => c.week === week)
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(goal.krs.map((kr) => [kr.id, toInput(existing?.values[kr.id] ?? currentValue(kr, checkins.filter((c) => c.week < week)))])),
+  )
+  const [done, setDone] = useState(() => Object.fromEntries(goal.actions.map((a) => [a.id, existing?.actions[a.id] ? String(existing.actions[a.id].done) : ''])))
+  const [note, setNote] = useState(existing?.note ?? '')
+  // План действия — тот, что был на эту неделю; у действия, добавленного позже, — текущий
+  const planOf = (a: Goal['actions'][number]) => existing?.actions[a.id]?.weekly ?? a.weekly
   // Что решили поменять в прошлый раз: чек-ин начинается с проверки этого решения
   const lastNote = checkins.findLast((c) => c.week < week && c.note)?.note
 
@@ -21,17 +29,19 @@ export function CheckinBlock({ goal, checkins, week }: { goal: Goal; checkins: C
       id: `${goal.id}:${week}`,
       goalId: goal.id,
       week,
-      values: Object.fromEntries(goal.krs.map((kr, i) => [kr.id, parsed[i]!])),
-      actions: Object.fromEntries(goal.actions.map((a, i) => [a.id, { done: doneCounts[i]!, weekly: a.weekly }])),
+      // Значения убранных из цели результатов и действий остаются в чек-ине
+      values: { ...existing?.values, ...Object.fromEntries(goal.krs.map((kr, i) => [kr.id, parsed[i]!])) },
+      actions: { ...existing?.actions, ...Object.fromEntries(goal.actions.map((a, i) => [a.id, { done: doneCounts[i]!, weekly: planOf(a) }])) },
       note: note.trim(),
     })
+    onSaved?.()
   }
 
   const inputClass = 'w-24 rounded-xl bg-stone-100 px-3 py-2 tabular-nums outline-none'
 
   return (
     <form
-      className="rounded-2xl bg-white p-4 shadow-sm"
+      className={className}
       onSubmit={(e) => {
         e.preventDefault()
         if (valid) void save()
@@ -61,7 +71,7 @@ export function CheckinBlock({ goal, checkins, week }: { goal: Goal; checkins: C
           <label key={a.id} className="flex items-center gap-2">
             <span className="flex-1 text-sm">
               {a.name}
-              <span className="block text-xs text-stone-500">сделано за неделю, план — {a.weekly}</span>
+              <span className="block text-xs text-stone-500">сделано за неделю, план — {planOf(a)}</span>
             </span>
             <input
               inputMode="numeric"
