@@ -57,9 +57,11 @@ export function elapsed(goal: Goal, today: string) {
   return Math.min(1, Math.max(0, daysBetween(goal.start, today) / daysBetween(goal.start, goal.deadline)))
 }
 
-// Недели цели по понедельникам: с недели начала до недели срока
+// Недели цели по понедельникам: с первой полной недели до недели срока. Неделя, начатая не с понедельника,
+// не считается: сделанное за её остаток сравнивалось бы с планом целой недели
 export function goalWeeks(goal: Goal) {
-  const first = weekOf(goal.start)
+  const startWeek = weekOf(goal.start)
+  const first = startWeek === goal.start ? startWeek : dayKey(addDays(parseDay(startWeek), 7))
   const count = daysBetween(first, weekOf(goal.deadline)) / 7 + 1
   return { first, count }
 }

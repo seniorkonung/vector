@@ -19,7 +19,7 @@ export function GoalCard({ goal, checkins, today, onEdit, onHistory }: Props) {
           <h2 className="font-semibold">{goal.title}</h2>
           <p className="text-xs text-stone-500">
             {goalTypes.find((t) => t.id === goal.type)!.name} · до {formatDay(goal.deadline)} ·{' '}
-            {today > goal.deadline ? 'срок прошёл' : `неделя ${weekNumber} из ${count}`}
+            {today > goal.deadline ? 'срок прошёл' : week < first ? `первая неделя — с ${formatDay(first)}` : `неделя ${weekNumber} из ${count}`}
           </p>
         </div>
         <button type="button" aria-label="Изменить цель" className="-mt-1 -mr-2 flex size-9 items-center justify-center text-stone-400" onClick={onEdit}>
