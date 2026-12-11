@@ -24,6 +24,7 @@ export type Goal = {
   id: string
   title: string
   type: GoalType
+  status: 'active' | 'inactive'
   start: string
   deadline: string
   krs: KeyResult[]
@@ -78,6 +79,13 @@ db.version(2)
         delete checkin.actionDone
       })
   })
+
+db.version(3)
+  .stores({
+    goals: 'id, createdAt',
+    checkins: 'id, goalId, week',
+  })
+  .upgrade((tx) => tx.table('goals').toCollection().modify({ status: 'active' }))
 
 export async function deleteGoal(id: string) {
   await db.transaction('rw', db.goals, db.checkins, async () => {

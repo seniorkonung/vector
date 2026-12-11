@@ -31,9 +31,11 @@ export default function App() {
   const [historyGoal, setHistoryGoal] = useState<Goal | null>(null)
 
   if (!goals || !checkins) return null
+  const activeGoals = goals.filter((goal) => goal.status === 'active')
+  const inactiveGoals = goals.filter((goal) => goal.status === 'inactive')
   const checkinsOf = (goal: Goal) => checkins.filter((c) => c.goalId === goal.id)
   // Чек-ины, которые пора сделать: по цели — неделя, чьё воскресенье наступило, если её чек-ина ещё нет
-  const due = goals.flatMap((goal) => {
+  const due = activeGoals.flatMap((goal) => {
     const week = dueWeek(goal, today)
     return week && !checkinsOf(goal).some((c) => c.week === week) ? [{ goal, week }] : []
   })
@@ -67,10 +69,25 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'goals' && goals.length > 0 && activeGoals.length === 0 && (
+          <p className="mt-8 px-1 text-center text-stone-500">Активных целей пока нет. Создайте новую или активируйте цель из неактивных.</p>
+        )}
+
         {tab === 'goals' &&
-          goals.map((goal) => (
+          activeGoals.map((goal) => (
             <GoalCard key={goal.id} goal={goal} checkins={checkinsOf(goal)} today={today} onEdit={() => setGoalPage({ goal })} onHistory={() => setHistoryGoal(goal)} />
           ))}
+
+        {tab === 'goals' && inactiveGoals.length > 0 && (
+          <details className="mt-2">
+            <summary className="cursor-pointer py-2 text-sm text-stone-500">Неактивные · {inactiveGoals.length}</summary>
+            <div className="mt-1 flex flex-col gap-3">
+              {inactiveGoals.map((goal) => (
+                <GoalCard key={goal.id} goal={goal} checkins={checkinsOf(goal)} today={today} onEdit={() => setGoalPage({ goal })} onHistory={() => setHistoryGoal(goal)} />
+              ))}
+            </div>
+          </details>
+        )}
 
         {tab === 'checkins' && due.length === 0 && (
           <p className="mt-8 px-1 text-center text-stone-500">Заполнять нечего. Чек-ин недели появляется здесь в воскресенье.</p>

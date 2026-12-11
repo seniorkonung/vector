@@ -13,11 +13,13 @@ const emptyAction = (): ActionDraft => ({ id: crypto.randomUUID(), name: '', wee
 // Сколько раз в неделю: целое больше нуля, иначе null
 const weeklyCount = (s: string) => (/^\d+$/.test(s.trim()) && Number(s) > 0 ? Number(s) : null)
 
-// Новая цель или изменение существующей: сохраняется всё разом. Начало цели при изменении не сдвигается
+// Новая цель или изменение существующей: сохраняется всё разом
 export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; today: string; onClose: () => void }) {
   const close = useBackClose(onClose)
   const [title, setTitle] = useState(goal?.title ?? '')
   const [type, setType] = useState<GoalType>(goal?.type ?? 'learning')
+  const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'active')
+  const [start, setStart] = useState(goal?.start ?? today)
   // По умолчанию — 12 недель: успеть заметный результат и не потерять ритм
   const [deadline, setDeadline] = useState(goal?.deadline ?? dayKey(addDays(parseDay(today), 84)))
   const [krs, setKrs] = useState<KrDraft[]>(
@@ -25,10 +27,9 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
   )
   const [actions, setActions] = useState<ActionDraft[]>(() => goal?.actions.map((a) => ({ ...a, weekly: String(a.weekly) })) ?? [emptyAction()])
 
-  const start = goal?.start ?? today
   const problems = krs.map((kr) => krProblem(kr.name, parseNumber(kr.from), parseNumber(kr.to)))
   const valid =
-    title.trim() !== '' && deadline > start && problems.every((p) => !p) && actions.every((a) => a.name.trim() !== '' && weeklyCount(a.weekly) !== null)
+    title.trim() !== '' && start !== '' && deadline > start && problems.every((p) => !p) && actions.every((a) => a.name.trim() !== '' && weeklyCount(a.weekly) !== null)
   const typeInfo = goalTypes.find((t) => t.id === type)!
 
   async function save() {
@@ -36,6 +37,7 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
       id: goal?.id ?? crypto.randomUUID(),
       title: title.trim(),
       type,
+      status,
       start,
       deadline,
       krs: krs.map((kr) => ({ id: kr.id, name: kr.name.trim(), unit: kr.unit.trim(), from: parseNumber(kr.from)!, to: parseNumber(kr.to)! })),
@@ -88,8 +90,32 @@ export function GoalPage({ goal, today, onClose }: { goal: Goal | undefined; tod
         </div>
         <p className="mt-1.5 px-1 text-sm text-stone-500">{typeInfo.hint}</p>
 
-        <h3 className={headingClass}>Срок</h3>
-        <input type="date" value={deadline} min={dayKey(addDays(parseDay(start), 1))} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
+        <h3 className={headingClass}>Статус</h3>
+        <div className="flex gap-1.5">
+          {([['active', 'Активная'], ['inactive', 'Неактивная']] as const).map(([value, name]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={status === value}
+              className={`rounded-full px-3 py-1.5 text-sm ${status === value ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 shadow-sm'}`}
+              onClick={() => setStatus(value)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 px-1 text-sm text-stone-500">Неактивные цели не требуют чек-инов.</p>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <label className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-stone-500">
+            Начало
+            <input type="date" value={start} max={deadline || undefined} onChange={(e) => setStart(e.target.value)} className={`${inputClass} text-base text-stone-900`} />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-2 text-xs text-stone-500">
+            Срок
+            <input type="date" value={deadline} min={start ? dayKey(addDays(parseDay(start), 1)) : undefined} onChange={(e) => setDeadline(e.target.value)} className={`${inputClass} text-base text-stone-900`} />
+          </label>
+        </div>
 
         <h3 className={headingClass}>Ключевые результаты — числа, по которым видно, что цель достигнута</h3>
         <p className="mb-3 px-1 text-sm text-stone-500">Например: {typeInfo.krExamples.join('; ')}</p>
